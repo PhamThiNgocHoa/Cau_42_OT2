@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <title>Digital Skills Game</title>
+
+    <style>
+        body{
+            font-family:Segoe UI,Arial;
+            background:linear-gradient(135deg,#e6f2ff,#ffffff);
+            padding:20px;
+        }
+        .section{
+            background:#fff;
+            padding:20px;
+            border-radius:14px;
+            margin-bottom:25px;
+            box-shadow:0 6px 18px rgba(0,0,0,.12);
+        }
+        h2{color:#c80000}
+        input{
+            width:100%;
+            padding:12px;
+            font-size:16px;
+            border-radius:8px;
+            border:1px solid #ccc;
+        }
+        .suggestions div{
+            padding:10px;
+            cursor:pointer;
+        }
+        .suggestions div:hover{background:#e0f0ff}
+
+        /* GAME */
+        .game{display:flex;gap:20px;flex-wrap:wrap}
+        .col{flex:1;min-width:300px}
+        .drop{
+            border:2px dashed #aaa;
+            padding:12px;
+            border-radius:10px;
+            margin:12px 0;
+            min-height:60px;
+        }
+        .term{
+            background:#eee;
+            padding:12px;
+            border-radius:10px;
+            margin:12px 0;
+            cursor:grab;
+        }
+        .correct{background:#c9f7c9;border-color:#2ecc71}
+        .wrong{background:#f8c8c8;border-color:#e74c3c}
+
+        /* BUTTON */
+        button{
+            padding:14px 30px;
+            font-size:18px;
+            border:none;
+            border-radius:12px;
+            background:#007bff;
+            color:#fff;
+            cursor:pointer;
+        }
+        button:hover{background:#005fd1}
+
+        /* POPUP */
+        .popup{
+            position:fixed;inset:0;
+            background:rgba(0,0,0,.5);
+            display:none;
+            justify-content:center;
+            align-items:center;
+        }
+        .popup-box{
+            background:#fff;
+            padding:30px;
+            border-radius:18px;
+            text-align:center;
+            max-width:420px;
+            animation:zoom .3s ease;
+        }
+        @keyframes zoom{
+            from{transform:scale(.7);opacity:0}
+            to{transform:scale(1);opacity:1}
+        }
+        .answer{
+            font-size:14px;
+            color:#444;
+            margin-top:6px;
+        }
+    </style>
+</head>
+
+<body>
+
+<!-- DEMO AUTOCORRECT -->
+<div class="section">
+    <h2>✍ Demo: Tự động sửa (AutoCorrect)</h2>
+    <p>Gõ thử các từ: <b>ko, hok, khong, dc, j</b></p>
+    <input id="autoCorrect">
+</div>
+
+<!-- DEMO AUTOCOMPLETE -->
+<div class="section">
+    <h2>🔍 Demo: Tự động hoàn thành (AutoComplete)</h2>
+    <p>Gõ: <b>hoc</b>, <b>an toan</b>, <b>internet</b></p>
+    <input id="autoComplete">
+    <div id="suggest" class="suggestions"></div>
+</div>
+
+<!-- GAME -->
+<div class="section">
+    <h2>🎮 Ghép thuật ngữ với mô tả</h2>
+
+    <div class="game">
+        <div class="col">
+            <div class="drop" data-answer="autocomplete">
+                Gợi ý nội dung khi người dùng đang gõ
+            </div>
+            <div class="drop" data-answer="citation">
+                Ghi nguồn khi sử dụng nội dung từ internet
+            </div>
+            <div class="drop" data-answer="autocorrect">
+                Tự sửa lỗi chính tả khi nhập văn bản
+            </div>
+            <div class="drop" data-answer="plagiarism">
+                Sử dụng tác phẩm của người khác như của mình
+            </div>
+        </div>
+
+        <div class="col">
+            <div class="term" draggable="true" data-value="plagiarism">Đạo văn</div>
+            <div class="term" draggable="true" data-value="autocomplete">Tự động hoàn thành</div>
+            <div class="term" draggable="true" data-value="autocorrect">Tự động sửa</div>
+            <div class="term" draggable="true" data-value="citation">Trích dẫn</div>
+        </div>
+    </div>
+
+    <br>
+    <button onclick="submitGame()">📤 NỘP BÀI</button>
+</div>
+
+<!-- POPUP -->
+<div class="popup" id="popup">
+    <div class="popup-box" id="popupBox"></div>
+</div>
+
+<script>
+    // AUTOCORRECT
+    const ac=document.getElementById("autoCorrect");
+    ac.addEventListener("input",()=>{
+        ac.value=ac.value
+            .replace(/\bko\b/g,"không")
+            .replace(/\bhok\b/g,"không")
+            .replace(/\bkhong\b/g,"không")
+            .replace(/\bdc\b/g,"được")
+            .replace(/\bj\b/g,"gì");
+    });
+
+    // AUTOCOMPLETE
+    const data={
+        hoc:["học tin học","học trực tuyến","học nhóm","học an toàn internet"],
+        "an toan":["an toàn mạng","an toàn internet","an toàn thông tin"],
+        internet:["internet là gì","internet an toàn","internet công cộng"]
+    };
+    const acp=document.getElementById("autoComplete");
+    const sug=document.getElementById("suggest");
+    acp.addEventListener("input",()=>{
+        sug.innerHTML="";
+        for(let key in data){
+            if(acp.value.startsWith(key)){
+                data[key].forEach(w=>{
+                    let d=document.createElement("div");
+                    d.textContent=w;
+                    d.onclick=()=>{acp.value=w;sug.innerHTML=""}
+                    sug.appendChild(d);
+                });
+            }}
+    });
+
+    // DRAG
+    let drag=null;
+    document.querySelectorAll(".term").forEach(t=>{
+        t.addEventListener("dragstart",()=>drag=t);
+    });
+    document.querySelectorAll(".drop").forEach(d=>{
+        d.addEventListener("dragover",e=>e.preventDefault());
+        d.addEventListener("drop",()=>{
+            if(drag){
+                d.innerHTML=drag.textContent;
+                d.dataset.user=drag.dataset.value;
+            }
+        });
+    });
+
+    // SUBMIT
+    function submitGame(){
+        let score=0;
+        document.querySelectorAll(".drop").forEach(d=>{
+            if(d.dataset.user===d.dataset.answer){
+                d.classList.add("correct");
+                score++;
+            }else{
+                d.classList.add("wrong");
+                d.innerHTML+=`<div class="answer">✔ Đáp án đúng: ${d.dataset.answer}</div>`;
+            }
+        });
+
+        const box=document.getElementById("popupBox");
+        if(score===4){
+            box.innerHTML=`<h2>🎉 XUẤT SẮC!</h2>
+<p>Bạn hiểu rất rõ các khái niệm số 😎</p>
+<button onclick="popup.style.display='none'">OK</button>`;
+        }else{
+            box.innerHTML=`<h2>😏 CHƯA ỔN RỒI</h2>
+<p>Máy tính nhìn cũng thấy hơi sai đó 😆</p>
+<div style="font-size:60px">🤡</div>
+<button onclick="popup.style.display='none'">Làm lại</button>`;
+        }
+        popup.style.display="flex";
+    }
+</script>
+
+</body>
+</html>
